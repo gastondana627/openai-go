@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.111.1](https://github.com/openai/openai-go/compare/v3.111.0...v3.111.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **api:** mark Realtime noise reduction as nullable ([#1338](https://github.com/openai/openai-go/issues/1338)) ([3ebc8d7](https://github.com/openai/openai-go/commit/3ebc8d744baf391ebcc592c65811c827d55bde9d))
+
 ## [3.111.0](https://github.com/openai/openai-go/compare/v3.110.0...v3.111.0) (2026-12-01)
 
 
