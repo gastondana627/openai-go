@@ -79,12 +79,15 @@ func (e *StreamError) Error() string {
 	return e.Message
 }
 
+var utf8BOM = []byte{0xEF, 0xBB, 0xBF}
+
 // A base implementation of a Decoder for text/event-stream.
 type eventStreamDecoder struct {
-	evt Event
-	rc  io.ReadCloser
-	scn *bufio.Scanner
-	err error
+	evt           Event
+	rc            io.ReadCloser
+	scn           *bufio.Scanner
+	err           error
+	seenFirstLine bool
 }
 
 func (s *eventStreamDecoder) Next() bool {
@@ -97,6 +100,10 @@ func (s *eventStreamDecoder) Next() bool {
 
 	for s.scn.Scan() {
 		txt := s.scn.Bytes()
+		if !s.seenFirstLine {
+			s.seenFirstLine = true
+			txt = bytes.TrimPrefix(txt, utf8BOM)
+		}
 
 		// Dispatch event on an empty line
 		if len(txt) == 0 {

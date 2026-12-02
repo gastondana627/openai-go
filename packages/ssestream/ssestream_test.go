@@ -679,3 +679,47 @@ func TestStreamDiscardsIncompleteEventAtEOF(t *testing.T) {
 		t.Fatalf("unexpected stream error: %v", err)
 	}
 }
+
+func TestEventStreamDecoderLeadingUTF8BOM(t *testing.T) {
+	tests := map[string]struct {
+		body string
+		want []string
+	}{
+		"leading BOM before first data event": {
+			body: "\xef\xbb\xbfdata: first\n\ndata: second\n\n",
+			want: []string{"first\n", "second\n"},
+		},
+		"leading BOM before first event line": {
+			body: "\xef\xbb\xbfevent: msg\ndata: hello\n\n",
+			want: []string{"hello\n"},
+		},
+		"double leading BOM only strips the first": {
+			body: "\xef\xbb\xbf\xef\xbb\xbfdata: dropped\n\ndata: kept\n\n",
+			want: []string{"kept\n"},
+		},
+		"BOM on later event is not stripped": {
+			body: "data: first\n\n\xef\xbb\xbfdata: dropped\n\ndata: third\n\n",
+			want: []string{"first\n", "third\n"},
+		},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			decoder := NewDecoder(&http.Response{
+				Header: http.Header{"Content-Type": []string{"text/event-stream"}},
+				Body:   io.NopCloser(strings.NewReader(tc.body)),
+			})
+
+			var got []string
+			for decoder.Next() {
+				got = append(got, string(decoder.Event().Data))
+			}
+			if err := decoder.Err(); err != nil {
+				t.Fatalf("decoder ended with error: %v", err)
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("events = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
